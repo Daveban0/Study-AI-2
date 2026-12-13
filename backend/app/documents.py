@@ -6,7 +6,7 @@ from app.models import User
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 MAX_BYTES = 8 * 1024 * 1024
-MAX_CHARS = 60000
+MAX_CHARS = 5000
 
 @router.post("/extract")
 async def extract_document(file: UploadFile = File(...), user: User = Depends(get_current_user)):
