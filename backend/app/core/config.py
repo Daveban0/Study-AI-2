@@ -18,6 +18,12 @@ class Settings(BaseSettings):
     ai_vision_model: str = ""
     ai_timeout: int = 60
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore", case_sensitive=False)
+    @model_validator(mode="after")
+    def check_production_secrets(self):
+        if self.environment.lower() == "production" and len(self.jwt_secret_key) < 48:
+            raise ValueError("JWT_SECRET_KEY must contain at least 48 characters in production")
+        return self
+
     @property
     def allowed_origins(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
