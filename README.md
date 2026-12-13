@@ -75,3 +75,23 @@ GitHub Pages публикует только статический frontend. О
 Текущая конфигурация `create_all` предназначена для начального запуска. Перед production нужно подготовить и применять Alembic migrations, настроить HTTPS, резервные копии PostgreSQL, секреты хостинга, мониторинг и политику хранения данных.
 
 **Не коммить `.env`, пароли, JWT secret или AI API keys.**
+
+
+## Production deployment on a VPS
+
+The repository includes `docker-compose.prod.yml`, `frontend.Dockerfile`, Nginx and Caddy configuration.
+
+1. Prepare a Linux VPS with a public IP and a domain name whose DNS A/AAAA record points to that IP.
+2. Allow inbound TCP ports 80 and 443 on the server firewall.
+3. Clone this repository on the VPS.
+4. Copy `.env.production.example` to `.env.production` and fill in the domain, strong unique database/Redis passwords, a long random JWT secret, and the AI provider settings.
+5. Use alphanumeric database and Redis passwords so the connection URLs remain valid.
+6. Start the production stack:
+
+```bash
+docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
+```
+
+Caddy obtains and renews HTTPS certificates automatically when DNS and ports are configured correctly. The API runs migrations before startup. The frontend and API are served under the same domain, so no browser-side AI secrets are needed.
+
+A VPS and domain may have a cost. GitHub Pages remains available as a frontend preview, but it does not host the backend or database. Do not publish the filled `.env.production` file.
