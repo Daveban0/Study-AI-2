@@ -20,4 +20,7 @@ jobs:
       - name: Install dependencies
         run: pip install -r backend/requirements.txt
       - name: Compile Python sources
-        run: python -m compileall -q backend/app
+        run: python -m compileall -q backend
+      - name: Run backend tests
+        working-directory: backend
+        run: pytest -q
