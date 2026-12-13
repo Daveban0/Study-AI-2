@@ -1,4 +1,5 @@
-import json\nimport base64
+import json
+import base64
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from httpx import AsyncClient, TimeoutException
 from pydantic import BaseModel, Field
