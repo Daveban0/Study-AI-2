@@ -1,5 +1,6 @@
 from functools import lru_cache
-from pydantic import model_validator\nfrom pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     app_name: str = "Study AI 2 API"
