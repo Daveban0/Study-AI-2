@@ -10,6 +10,7 @@ from app.notes import router as notes_router
 from app.tasks import router as tasks_router
 from app.stats import router as stats_router
 from app.documents import router as documents_router
+from app.quizzes import router as quizzes_router
 from app.core.config import settings
 from app.core.database import engine
 from app.models import Base
@@ -32,6 +33,7 @@ app.include_router(notes_router, prefix=settings.api_prefix)
 app.include_router(tasks_router, prefix=settings.api_prefix)
 app.include_router(stats_router, prefix=settings.api_prefix)
 app.include_router(documents_router, prefix=settings.api_prefix)
+app.include_router(quizzes_router, prefix=settings.api_prefix)
 
 @app.get("/")
 async def root():
