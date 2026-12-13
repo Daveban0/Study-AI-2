@@ -23,4 +23,4 @@ jobs:
         run: python -m compileall -q backend
       - name: Run backend tests
         working-directory: backend
-        run: pytest -q
+        run: PYTHONPATH=. pytest -q
