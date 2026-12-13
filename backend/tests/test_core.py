@@ -7,7 +7,7 @@ import jwt
 
 
 def test_core_api_routes_are_registered():
-    paths = {route.path for route in app.routes}
+    paths = set(app.openapi()['paths'])
     assert "/api/auth/register" in paths
     assert "/api/auth/login" in paths
     assert "/api/ai/chat" in paths
