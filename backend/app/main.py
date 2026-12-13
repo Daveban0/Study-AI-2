@@ -4,6 +4,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from redis.asyncio import Redis
 from sqlalchemy import text
 from app.auth import router as auth_router
+from app.ai import router as ai_router
+from app.chat_history import router as history_router
+from app.notes import router as notes_router
 from app.core.config import settings
 from app.core.database import engine
 from app.models import Base
@@ -20,6 +23,9 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title=settings.app_name, version="0.2.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=settings.allowed_origins, allow_credentials=True, allow_methods=["GET","POST","PUT","PATCH","DELETE","OPTIONS"], allow_headers=["Authorization","Content-Type"])
 app.include_router(auth_router, prefix=settings.api_prefix)
+app.include_router(ai_router, prefix=settings.api_prefix)
+app.include_router(history_router, prefix=settings.api_prefix)
+app.include_router(notes_router, prefix=settings.api_prefix)
 
 @app.get("/")
 async def root():
