@@ -1,21 +1,52 @@
 # Study AI 2
 
-Бесплатная учебная платформа с ИИ-помощником. Проект развивается поэтапно.
+Бесплатная учебная веб-платформа с ИИ-репетитором.
 
-## Текущая структура
+## Уже реализовано в коде
 
-- `src/` — React + TypeScript frontend (публикуется на GitHub Pages).
-- `backend/` — FastAPI backend.
-- PostgreSQL — основная база данных.
-- Redis — кэш и инфраструктура фоновых задач.
-- `docker-compose.yml` — локальный запуск backend, PostgreSQL и Redis.
+### Frontend
+- React + TypeScript + Vite.
+- Адаптивный интерфейс входа и регистрации.
+- Личный кабинет.
+- ИИ-чат с историей сообщений.
+- Конспекты: создание, просмотр и удаление.
+- Расписание учебных задач: создание, отметка выполнения и удаление.
+- Генерация тестов с вариантами ответа и сохранение результатов.
+- Загрузка PDF/TXT в ИИ-репетитор (извлечение текста выполняется backend).
+- Счётчики учебной активности.
 
-## Локальный запуск backend
+### Backend
+- FastAPI.
+- PostgreSQL + SQLAlchemy Async.
+- Redis для ограничения частоты запросов.
+- Регистрация, вход, JWT и хеширование паролей Argon2.
+- Проверка владельца данных для личных конспектов и задач.
+- ИИ-адаптеры: OpenAI-compatible API (в том числе DeepSeek, Qwen, OpenRouter, Groq и совместимые сервисы), Gemini и Anthropic.
+- Понятные ответы при отсутствии конфигурации, тайм-ауте или исчерпании квоты.
+- Извлечение текста из PDF и TXT.
+- Проверка состояния API, PostgreSQL и Redis.
+
+## Переменные окружения backend
+
+Скопируй `.env.example` в `.env` и задай значения:
+
+- `DATABASE_URL`
+- `REDIS_URL`
+- `JWT_SECRET_KEY` — длинный случайный секрет.
+- `AI_PROVIDER` — `openai_compatible`, `gemini` или `anthropic`.
+- `AI_API_KEY` — ключ провайдера хранится только на сервере.
+- `AI_BASE_URL` — адрес совместимого API или кастомный адрес Anthropic.
+- `AI_CHAT_MODEL` — модель выбранного провайдера.
+- `AI_TIMEOUT` — тайм-аут в секундах.
+
+Для DeepSeek/Qwen/OpenRouter/Groq укажи совместимый endpoint в `AI_BASE_URL` и нужную модель в `AI_CHAT_MODEL`. Квоты и стоимость зависят от провайдера. Автоматического перехода на платную модель нет.
+
+## Локальный запуск
 
 Требуется Docker Desktop.
 
 1. Скопируй `.env.example` в `.env`.
-2. При необходимости измени локальный пароль в `.env` и в `DATABASE_URL`.
+2. Замени локальный пароль PostgreSQL и `JWT_SECRET_KEY`.
 3. Выполни:
 
 ```bash
@@ -23,11 +54,24 @@ docker compose up --build
 ```
 
 API: http://localhost:8000  
-Документация API: http://localhost:8000/docs  
-Проверка состояния: http://localhost:8000/api/health
+Swagger: http://localhost:8000/docs  
+Health: http://localhost:8000/api/health
 
-## Важно
+Frontend в режиме разработки:
 
-GitHub Pages размещает только статический frontend. Он не запускает FastAPI, PostgreSQL или Redis. Для круглосуточной работы backend потребуется отдельный облачный сервер/VPS. Секреты и AI API-ключи нельзя помещать во frontend или коммитить в Git.
+```bash
+npm install
+npm run dev
+```
 
-Пока подключены только базовые инфраструктурные компоненты и health-check. Авторизация, модели данных, AI-провайдеры и учебные функции будут добавляться отдельными проверяемыми этапами.
+Vite dev server: http://localhost:5173
+
+Для frontend задай `VITE_API_BASE_URL` на адрес backend, например `https://api.example.com`. Значение встраивается в frontend при сборке и не должно содержать секретов.
+
+## Публикация и ограничения
+
+GitHub Pages публикует только статический frontend. Он не запускает FastAPI, PostgreSQL или Redis. Для полноценной работы с регистрацией и ИИ необходим постоянно доступный backend и база данных на облачном сервере/VPS. GitHub Actions проверяет сборку frontend и синтаксис Python backend.
+
+Текущая конфигурация `create_all` предназначена для начального запуска. Перед production нужно подготовить и применять Alembic migrations, настроить HTTPS, резервные копии PostgreSQL, секреты хостинга, мониторинг и политику хранения данных.
+
+**Не коммить `.env`, пароли, JWT secret или AI API keys.**
