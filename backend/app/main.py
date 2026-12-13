@@ -13,13 +13,10 @@ from app.documents import router as documents_router
 from app.quizzes import router as quizzes_router
 from app.core.config import settings
 from app.core.database import engine
-from app.models import Base
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.redis = Redis.from_url(settings.redis_url, decode_responses=True)
-    async with engine.begin() as connection:
-        await connection.run_sync(Base.metadata.create_all)
     yield
     await app.state.redis.aclose()
     await engine.dispose()
