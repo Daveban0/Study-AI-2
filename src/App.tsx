@@ -1,21 +1,67 @@
-import { useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 
-const features = [
-  { icon: '✦', title: 'ИИ-репетитор', text: 'Объясняет сложные темы простыми словами и помогает разобраться, а не просто списать.' },
-  { icon: '▤', title: 'Конспекты', text: 'Собирай материалы по предметам и возвращайся к ним в любой момент.' },
-  { icon: '◈', title: 'Подготовка к тестам', text: 'Закрепляй знания с помощью вопросов и проверяй свой прогресс.' },
-];
+type User = { id: number; email: string; display_name: string };
+const API = (import.meta as any).env.VITE_API_BASE_URL || '';
+const TOKEN_KEY = 'study_ai_access_token';
+
+async function api(path: string, options: RequestInit = {}) {
+  const token = localStorage.getItem(TOKEN_KEY);
+  const response = await fetch(`${API}/api${path}`, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...options.headers,
+    },
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.detail || 'Не удалось выполнить запрос.');
+  return data;
+}
 
 export default function App() {
-  const [question, setQuestion] = useState('');
-  return <main className="page">
-    <header className="topbar"><a className="brand" href="#top"><span className="brand-mark">S</span> Study AI <span className="version">2</span></a><nav><a href="#features">Возможности</a><a href="#about">О проекте</a></nav><a className="top-cta" href="#start">Начать учиться <span>↗</span></a></header>
-    <section className="hero" id="top">
-      <div className="hero-copy"><div className="eyebrow"><span className="pulse"/> ТВОЙ УМНЫЙ ПОМОЩНИК В УЧЁБЕ</div><h1>Учись умнее.<br/><span>Понимай больше.</span></h1><p className="lead">Твоя учебная платформа с искусственным интеллектом. Разбирай сложные темы, готовься к контрольным и учись в своём темпе.</p><div className="hero-actions"><a className="primary" href="#start">Попробовать бесплатно <span>→</span></a><a className="secondary" href="#features">Изучить возможности</a></div><div className="trust"><div className="avatars"><i>А</i><i>М</i><i>И</i></div><span>Создано для тех, кто хочет разобраться</span></div></div>
-      <div className="visual"><div className="glow"/><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="ai-card"><div className="card-head"><div className="mini-logo">✦</div><div><b>Study AI</b><small>Твой ИИ-репетитор</small></div><span className="online">● В сети</span></div><div className="chat-label">ПРИМЕР ДИАЛОГА</div><div className="bubble user-bubble">Объясни, что такое сила тока?</div><div className="bubble answer-bubble"><span className="spark">✦</span><div><b>Конечно! Давай разберёмся.</b><p>Сила тока — это количество электрического заряда, проходящего через проводник за секунду.</p><div className="formula">I = q / t</div><small>Представь поток воды в трубе — чем больше воды проходит за секунду, тем больше сила тока.</small></div></div><div className="typing"><i/><i/><i/> <span>Study AI отвечает</span></div></div><div className="float-tag tag-top">✧ <span>Объясняет понятно</span></div><div className="float-tag tag-bottom">✓ <span>Твой темп обучения</span></div></div>
-    </section>
-    <section className="features" id="features"><div className="section-head"><div><div className="eyebrow">ВСЁ ДЛЯ УЧЁБЫ В ОДНОМ МЕСТЕ</div><h2>Меньше зубрёжки.<br/><span>Больше понимания.</span></h2></div><p>Инструменты, которые помогают учиться эффективнее каждый день.</p></div><div className="feature-grid">{features.map((f,i)=><article className="feature" key={f.title}><div className="feature-icon">{f.icon}</div><div className="feature-number">0{i+1}</div><h3>{f.title}</h3><p>{f.text}</p><span className="feature-arrow">↗</span></article>)}</div></section>
-    <section className="start" id="start"><div className="start-copy"><div className="eyebrow">НАЧНИ С ОДНОГО ВОПРОСА</div><h2>Что хочешь<br/><span>понять сегодня?</span></h2><p>Напиши тему, которая вызывает вопросы. Здесь пока демонстрационный интерфейс — подключение ИИ появится на следующем этапе.</p></div><form className="question-box" onSubmit={e=>{e.preventDefault();setQuestion('');}}><label htmlFor="question">ТВОЙ ВОПРОС</label><textarea id="question" value={question} onChange={e=>setQuestion(e.target.value)} placeholder="Например: объясни теорему Пифагора простыми словами..."/><button type="submit" disabled={!question.trim()}>Отправить вопрос <span>→</span></button><small>Демо-форма: отправка пока не подключена к ИИ.</small></form></section>
-    <footer id="about"><a className="brand" href="#top"><span className="brand-mark">S</span> Study AI <span className="version">2</span></a><span>Учёба становится понятнее.</span><span>© 2026 Study AI 2</span></footer>
+  const [user, setUser] = useState<User | null>(null);
+  const [mode, setMode] = useState<'login' | 'register'>('register');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    if (!localStorage.getItem(TOKEN_KEY)) return;
+    api('/auth/me').then(setUser).catch(() => localStorage.removeItem(TOKEN_KEY));
+  }, []);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const result = await api(mode === 'register' ? '/auth/register' : '/auth/login', {
+        method: 'POST',
+        body: JSON.stringify(mode === 'register'
+          ? { display_name: name, email, password }
+          : { email, password }),
+      });
+      localStorage.setItem(TOKEN_KEY, result.access_token);
+      setUser(result.user);
+      setPassword('');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Произошла ошибка.');
+    } finally { setBusy(false); }
+  }
+
+  function logout() {
+    localStorage.removeItem(TOKEN_KEY); setUser(null); setNotice('Ты вышел из аккаунта.');
+  }
+
+  return <main className="app-shell">
+    <header className="nav"><a className="logo" href="#"><span className="logo-icon">S</span> Study AI <i>2</i></a><span className="nav-note">ТВОЯ УЧЁБА — ПОД КОНТРОЛЕМ</span><span className="free-pill">БЕСПЛАТНО</span></header>
+    {user ? <section className="workspace">
+      <aside className="sidebar"><div className="side-label">РАБОЧЕЕ ПРОСТРАНСТВО</div><div className="side-active">⌂　Главная</div><div className="side-item">✦　ИИ-репетитор <small>Скоро</small></div><div className="side-item">▤　Мои конспекты <small>Скоро</small></div><div className="side-item">◈　Тесты <small>Скоро</small></div><div className="side-item">▦　Расписание <small>Скоро</small></div><div className="profile"><div className="avatar">{user.display_name.slice(0,1).toUpperCase()}</div><div className="profile-text"><b>{user.display_name}</b><small>{user.email}</small></div><button className="logout" onClick={logout} title="Выйти">↗</button></div></aside>
+      <div className="dashboard"><div className="welcome-tag">ЛИЧНЫЙ КАБИНЕТ</div><h1>Привет, {user.display_name.split(' ')[0]}! <span>✦</span></h1><p className="dashboard-sub">Рады видеть тебя в Study AI. Здесь будет твоё учебное пространство.</p><div className="dashboard-grid"><article className="dash-card featured-card"><div className="dash-icon">✦</div><div className="dash-caption">ТВОЙ ПОМОЩНИК</div><h2>Разберём любую тему</h2><p>ИИ-репетитор сможет объяснять материал, помогать с задачами и готовить к контрольным.</p><span className="coming">ПОДКЛЮЧАЕМ ИИ</span></article><article className="dash-card"><div className="dash-icon">▤</div><div className="dash-caption">БАЗА ЗНАНИЙ</div><h2>Конспекты</h2><p>Твои материалы по школьным предметам будут собраны в одном месте.</p><span className="coming">СКОРО</span></article><article className="dash-card"><div className="dash-icon">◈</div><div className="dash-caption">ПРАКТИКА</div><h2>Тесты и прогресс</h2><p>Закрепляй знания и отслеживай, какие темы уже освоены.</p><span className="coming">СКОРО</span></article><article className="dash-card"><div className="dash-icon">▦</div><div className="dash-caption">ПЛАНИРОВАНИЕ</div><h2>Расписание</h2><p>Задачи, учебные цели и напоминания помогут ничего не забыть.</p><span className="coming">СКОРО</span></article></div><div className="info-strip"><span>✓</span><div><b>Аккаунт создан</b><small>Профиль сохранён в базе данных Study AI 2.</small></div></div></div>
+    </section> : <section className="auth-layout"><div className="intro"><div className="eyebrow"><span/> УЧИСЬ В СВОЁМ ТЕМПЕ</div><h1>Знания ближе,<br/><em>чем кажутся.</em></h1><p>Один аккаунт — все инструменты для учёбы. Разбирайся в сложном, сохраняй важное и двигайся к своим целям.</p><div className="intro-points"><div><b>✦</b><span><strong>Умный помощник</strong><small>Объяснения понятным языком</small></span></div><div><b>▤</b><span><strong>Всё в одном месте</strong><small>Конспекты, тесты и расписание</small></span></div><div><b>◇</b><span><strong>Бесплатно</strong><small>Без подписок и скрытых тарифов</small></span></div></div><div className="decor-orb orb-a"/><div className="decor-orb orb-b"/></div><div className="auth-panel"><div className="auth-top"><span className="auth-spark">✦</span><span>STUDY AI ACCOUNT</span></div><h2>{mode === 'register' ? 'Создать аккаунт' : 'С возвращением!'}</h2><p className="auth-desc">{mode === 'register' ? 'Начни собирать своё учебное пространство.' : 'Войди, чтобы продолжить обучение.'}</p><div className="auth-tabs"><button className={mode === 'register' ? 'selected' : ''} onClick={() => {setMode('register');setError('')}}>Регистрация</button><button className={mode === 'login' ? 'selected' : ''} onClick={() => {setMode('login');setError('')}}>Вход</button></div><form onSubmit={submit}>{mode === 'register' && <label>Имя или псевдоним<input value={name} onChange={e=>setName(e.target.value)} placeholder="Как к тебе обращаться" minLength={2} maxLength={80} required/></label>}<label>Электронная почта<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" required/></label><label>Пароль<input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder={mode === 'register' ? 'Не менее 10 символов' : 'Твой пароль'} minLength={mode === 'register' ? 10 : 1} maxLength={128} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} required/></label>{error && <div className="form-error">{error}</div>}{notice && <div className="form-notice">{notice}</div>}<button className="submit" disabled={busy}>{busy ? 'Подожди…' : mode === 'register' ? 'Создать аккаунт' : 'Войти в аккаунт'} <span>→</span></button></form><div className="privacy-note">🔒 Пароль хранится в виде защищённого хеша. Мы не показываем его никому.</div></div></section>}
+    <footer className="footer"><span>© 2026 Study AI 2</span><span>Учись умнее. Понимай больше.</span><span>Без подписок и Premium</span></footer>
   </main>;
 }
